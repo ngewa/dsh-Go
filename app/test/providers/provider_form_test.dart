@@ -469,14 +469,14 @@ void main() {
       await tester.tap(find.text('保存'));
       await settle(tester);
       expect(find.text('填写 Base URL'), findsOneWidget);
-      expect(find.text('填写 API Key'), findsOneWidget);
+      expect(find.text('填写 API Key'), findsNothing);
       expect(find.text('至少添加一个模型'), findsOneWidget);
       expect(backend.callNames.where((c) => c != 'read'), isEmpty);
 
       // Typing clears that field's error only.
       await _type(tester, 'Base URL', 'https://gw.example.com/v1');
       expect(find.text('填写 Base URL'), findsNothing);
-      expect(find.text('填写 API Key'), findsOneWidget);
+      expect(find.text('至少添加一个模型'), findsOneWidget);
     });
 
     testWidgets('a bad URL or a pasted env line is refused in place', (tester) async {
@@ -489,14 +489,21 @@ void main() {
       expect(find.text('只粘贴 Key 本身，不带变量名'), findsOneWidget);
     });
 
-    testWidgets('fetching needs a key on a new provider', (tester) async {
+    testWidgets('fetching and saving work without a key on a new provider', (tester) async {
       final backend = FakeProviderBackend(discoverResult: discovered);
       await _open(tester, backend);
-      await _type(tester, 'Base URL', 'https://gw.example.com/v1');
+      await _type(tester, 'Base URL', 'http://localhost:11434/v1');
       await tester.tap(find.text('获取模型'));
       await settle(tester);
-      expect(find.text('先填写 API Key'), findsOneWidget);
-      expect(backend.callNames, isNot(contains('discover')));
+      expect(find.text('先填写 API Key'), findsNothing);
+      expect(backend.callNames, contains('discover'));
+      await tester.tap(find.text('添加 3 个模型'));
+      await settle(tester);
+      await tester.tap(find.text('保存'));
+      await settle(tester);
+      expect(backend.callNames, contains('create'));
+      expect(backend.callNames, isNot(contains('storeKey')));
+      expect(backend.profiles.single.apiKeyEnv, isNull);
     });
 
     testWidgets('the protocol switches the Base URL placeholder; no helper lines', (tester) async {

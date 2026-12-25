@@ -230,9 +230,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
   Future<void> _discover() async {
     FocusManager.instance.primaryFocus?.unfocus();
     final key = normalizeProviderKey(_key.text);
-    final keyError = !_isEdit && key.isEmpty
-        ? context.l10n.engineProviderKeyFirst
-        : providerKeyError(key, required: false);
+    final keyError = providerKeyError(key, required: false);
     final errors = <_F, String>{
       _F.baseUrl: ?baseUrlError(_baseUrl.text),
       _F.key: ?keyError,
@@ -319,7 +317,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     final key = normalizeProviderKey(_key.text);
     final errors = <_F, String>{
       _F.baseUrl: ?baseUrlError(_baseUrl.text),
-      _F.key: ?providerKeyError(key, required: !_isEdit),
+      _F.key: ?providerKeyError(key, required: false),
       _F.headers: ?_headersError(),
       if (_models.isEmpty) _F.models: context.l10n.engineProviderNeedModel,
     };
