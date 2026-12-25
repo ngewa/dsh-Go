@@ -1631,6 +1631,22 @@
           "before": "8cb17fe339152c587fe5771bee2e6b8184e6e398e4926a8e1522eeb7787cccd7"
         }
       }
+    },
+    "z-pi-ai-keyless.diff": {
+      "0.3.0-rc.2": {
+        "node_modules/@earendil-works/pi-ai/dist/api/anthropic-messages.js": {
+          "after": "7d8af08084a412ec820f4da7788ab93bd3a0d250d088d0d77d1589e2a6a963ca",
+          "before": "dd881b0b82f4281358c0afe7775a3dee0716c6894c20da2e7a3aee2a1ed4714f"
+        },
+        "node_modules/@earendil-works/pi-ai/dist/api/openai-completions.js": {
+          "after": "a10b99ad1bb8ccc204238b896fbf561b1e7e4a471ae0de76c963e2b492a2ed57",
+          "before": "e5f5eed9fb231372aabffa6176d758d5359c65ddef6f80d707a6189ab781ad2b"
+        },
+        "node_modules/@earendil-works/pi-ai/dist/api/openai-responses.js": {
+          "after": "382c2dded109aa551aff98cd93ca2c431feb956b1311d2a0e02cd0ed6dfabafd",
+          "before": "0f892f48693c0c10f370066e9d5b7c77b7a5c76d2cdf12c7a47efb45f2aecd8f"
+        }
+      }
     }
   },
   "schema": 2,
@@ -1642,6 +1658,7 @@
       "dsh-fs-local.diff",
       "dsh-plugin-manager.diff",
       "pi-ai.diff",
+      "z-pi-ai-keyless.diff",
       "dsh-agent-preset.diff",
       "dsh-host-webserver.diff",
       "dsh-client-hmr.diff",
@@ -1763,6 +1780,7 @@
       "dsh-fs-local.diff",
       "dsh-plugin-manager.diff",
       "pi-ai.diff",
+      "z-pi-ai-keyless.diff",
       "dsh-agent-preset.diff",
       "dsh-host-webserver.diff",
       "dsh-client-hmr.diff",

@@ -5,6 +5,7 @@ dsh-credentials-local.diff
 dsh-fs-local.diff
 dsh-plugin-manager.diff
 pi-ai.diff
+z-pi-ai-keyless.diff
 dsh-agent-preset.diff
 dsh-host-webserver.diff
 dsh-client-hmr.diff

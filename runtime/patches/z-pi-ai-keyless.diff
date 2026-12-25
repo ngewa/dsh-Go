@@ -1,0 +1,60 @@
+--- a/node_modules/@earendil-works/pi-ai/dist/api/openai-completions.js
++++ b/node_modules/@earendil-works/pi-ai/dist/api/openai-completions.js
+@@ -38,9 +38,7 @@
+ function getClientApiKey(provider, apiKey, headers) {
+     if (apiKey)
+         return apiKey;
+-    if (hasHeader(headers, "authorization") || hasHeader(headers, "cf-aig-authorization"))
+-        return "unused";
+-    throw new Error(`No API key for provider: ${provider}`);
++    return "unused";
+ }
+ function hasToolHistory(messages) {
+     for (const msg of messages) {
+@@ -501,6 +499,9 @@
+     // Merge options headers last so they can override defaults
+     if (optionsHeaders) {
+         Object.assign(headers, optionsHeaders);
++    }
++    if (apiKey === "unused" && !hasHeader(headers, "authorization") && !hasHeader(headers, "cf-aig-authorization")) {
++        headers.authorization = null;
+     }
+     return new OpenAI({
+         apiKey,
+--- a/node_modules/@earendil-works/pi-ai/dist/api/openai-responses.js
++++ b/node_modules/@earendil-works/pi-ai/dist/api/openai-responses.js
+@@ -42,9 +42,7 @@
+ function getClientApiKey(provider, apiKey, headers) {
+     if (apiKey)
+         return apiKey;
+-    if (hasHeader(headers, "authorization") || hasHeader(headers, "cf-aig-authorization"))
+-        return "unused";
+-    throw new Error(`No API key for provider: ${provider}`);
++    return "unused";
+ }
+ function detectSessionAffinityFormat(model) {
+     return model.provider === "openrouter" || model.baseUrl.includes("openrouter.ai") ? "openrouter" : "openai";
+@@ -233,6 +231,9 @@
+     if (optionsHeaders) {
+         Object.assign(headers, optionsHeaders);
+     }
++    if (apiKey === "unused" && !hasHeader(headers, "authorization") && !hasHeader(headers, "cf-aig-authorization")) {
++        headers.authorization = null;
++    }
+     return new OpenAI({
+         apiKey,
+         baseURL: model.baseUrl,
+--- a/node_modules/@earendil-works/pi-ai/dist/api/anthropic-messages.js
++++ b/node_modules/@earendil-works/pi-ai/dist/api/anthropic-messages.js
+@@ -354,9 +354,8 @@
+         hasHeader(headers, "x-api-key") ||
+         hasHeader(headers, "cf-aig-authorization"));
+ }
+-function assertRequestAuth(provider, apiKey, headers) {
+-    if (!hasRequestAuth(apiKey, headers))
+-        throw new Error(`No API key for provider: ${provider}`);
++function assertRequestAuth(_provider, _apiKey, _headers) {
++    // Allow keyless local/self-hosted endpoints; SDK sends no auth header when apiKey is null.
+ }
+ /**
+  * Anthropic SDK client that never runs the SDK's own credential chain
