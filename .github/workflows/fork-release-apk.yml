@@ -77,7 +77,12 @@ jobs:
 
       - name: Install Android NDK 28.2.13676358
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" >/dev/null
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" >/dev/null || true
+          ndk_dir="$ANDROID_HOME/ndk/28.2.13676358"
+          test -f "$ndk_dir/source.properties"
+          cat "$ndk_dir/source.properties"
+          echo "ANDROID_NDK_HOME=$ndk_dir" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_LATEST_HOME=$ndk_dir" >> "$GITHUB_ENV"
 
       - name: Cache runtime downloads
         uses: actions/cache@v4
