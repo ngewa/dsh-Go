@@ -1,0 +1,133 @@
+name: Fork Release APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version name without leading v (e.g. 2.3.3-local.1)
+        required: true
+        type: string
+        default: '2.3.3-local.1'
+      create_release:
+        description: Create a GitHub Release and attach the APK
+        required: false
+        type: boolean
+        default: true
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-release-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GRADLE_OPTS: -Xmx3072m -XX:MaxMetaspaceSize=768m -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dorg.gradle.workers.max=2
+
+jobs:
+  build-apk:
+    name: Build arm64 APK (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Resolve version name
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ -n "$INPUT_VERSION" ]; then
+            ver="${INPUT_VERSION#v}"
+          else
+            ver="${REF_NAME#v}"
+          fi
+          echo "name=$ver" >> "$GITHUB_OUTPUT"
+          echo "tag=v$ver" >> "$GITHUB_OUTPUT"
+          echo "Version: $ver"
+
+      - name: Install system tools (zstd, xz-utils)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq zstd xz-utils
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Android NDK 28.2.13676358
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" >/dev/null
+
+      - name: Cache runtime downloads
+        uses: actions/cache@v4
+        with:
+          path: runtime/.cache
+          key: runtime-downloads-v1-${{ hashFiles('runtime/build-runtime.sh', 'runtime/locks/**') }}
+          restore-keys: runtime-downloads-v1-
+
+      - name: Build arm64 Android runtime
+        run: bash runtime/build-runtime.sh arm64-v8a
+
+      - name: Build arm64 release APK (no companion pack, debug-signed fallback)
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: bash tooling/build-apk.sh --release --no-companion --no-star --build-name "$VERSION_NAME"
+
+      - name: Prepare release assets
+        id: assets
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          set -euo pipefail
+          out=app/build/app/outputs/flutter-apk
+          apk="dsh-go-$VERSION_NAME-arm64.apk"
+          cp "$out/app-arm64-release.apk" "$out/$apk"
+          (cd "$out" && sha256sum "$apk" > SHA256SUMS)
+          echo "apk=$out/$apk" >> "$GITHUB_OUTPUT"
+          echo "sums=$out/SHA256SUMS" >> "$GITHUB_OUTPUT"
+          ls -lh "$out/$apk"
+          cat "$out/SHA256SUMS"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsh-go-${{ steps.version.outputs.name }}-arm64
+          path: |
+            ${{ steps.assets.outputs.apk }}
+            ${{ steps.assets.outputs.sums }}
+          retention-days: 14
+
+      - name: Create GitHub Release
+        if: github.event_name == 'push' || inputs.create_release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          APK: ${{ steps.assets.outputs.apk }}
+          SUMS: ${{ steps.assets.outputs.sums }}
+        run: |
+          gh release create "$TAG" "$APK" "$SUMS" \
+            --title "DSH Go $VERSION_NAME" \
+            --notes "Custom fork build with optional API key support for local/keyless providers." \
+            --latest
