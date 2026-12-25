@@ -95,10 +95,54 @@ jobs:
       - name: Build arm64 Android runtime
         run: bash runtime/build-runtime.sh arm64-v8a
 
-      - name: Build arm64 release APK (no companion pack, debug-signed fallback)
+      - name: Configure release signing (v1+v2+v3)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          store="$RUNNER_TEMP/fork-release.jks"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            umask 077
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$store"
+            store_pw="$STORE_PASSWORD"
+            alias="$KEY_ALIAS"
+            key_pw="$KEY_PASSWORD"
+            echo "Using repository release keystore"
+          else
+            store_pw="dshgofork2026"
+            alias="dshgofork"
+            key_pw="dshgofork2026"
+            keytool -genkeypair -keystore "$store" -storepass "$store_pw" -keypass "$key_pw" \
+              -alias "$alias" -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=dsh-Go Fork, O=ngewa, C=ID"
+            echo "Generated temporary release keystore (v1+v2+v3)"
+          fi
+          cat > app/android/key.properties <<EOF
+          storeFile=$store
+          storePassword=$store_pw
+          keyAlias=$alias
+          keyPassword=$key_pw
+          EOF
+
+      - name: Build arm64 release APK (no companion pack, v1+v2+v3 signed)
         env:
           VERSION_NAME: ${{ steps.version.outputs.name }}
         run: bash tooling/build-apk.sh --release --no-companion --no-star --build-name "$VERSION_NAME"
+
+      - name: Verify APK signature and alignment
+        run: |
+          set -euo pipefail
+          bt=$(ls -1d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          apk="app/build/app/outputs/flutter-apk/app-arm64-release.apk"
+          "$bt/zipalign" -c 4 "$apk"
+          "$bt/apksigner" verify --verbose "$apk"
+
+      - name: Remove temporary signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/fork-release.jks" app/android/key.properties
 
       - name: Prepare release assets
         id: assets
