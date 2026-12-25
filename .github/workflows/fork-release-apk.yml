@@ -26,6 +26,7 @@ concurrency:
 
 env:
   GRADLE_OPTS: -Xmx3072m -XX:MaxMetaspaceSize=768m -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dorg.gradle.workers.max=2
+  DSH_MAVEN_MIRRORS: '0'
 
 jobs:
   build-apk:
